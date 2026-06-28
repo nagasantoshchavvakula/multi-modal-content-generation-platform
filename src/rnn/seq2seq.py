@@ -1,0 +1,177 @@
+"""
+Module 2: Sequence-to-Sequence Model for Text Summarization
+=============================================================
+Implement an encoder-decoder Seq2Seq model with attention.
+"""
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from typing import Tuple, Optional
+
+
+class Encoder(nn.Module):
+    """
+    LSTM Encoder for the Seq2Seq model.
+
+    Architecture:
+        Embedding(vocab_size, embed_dim)
+        LSTM(embed_dim, hidden_dim, num_layers, batch_first=True, dropout=dropout)
+
+    Args:
+        vocab_size : source vocabulary size
+        embed_dim  : embedding dimension
+        hidden_dim : LSTM hidden size
+        num_layers : number of LSTM layers
+        dropout    : dropout probability
+
+    Test checks:
+        - forward(src) returns (outputs, (hidden, cell))
+        - outputs shape: (batch, src_len, hidden_dim)
+        - hidden / cell shape: (num_layers, batch, hidden_dim)
+    """
+
+    def __init__(
+        self,
+        vocab_size: int,
+        embed_dim: int = 128,
+        hidden_dim: int = 256,
+        num_layers: int = 2,
+        dropout: float = 0.3,
+    ):
+        super().__init__()
+        # TODO: Define embedding and LSTM
+        raise NotImplementedError("Implement Encoder.__init__")
+
+    def forward(
+        self, src: torch.Tensor
+    ) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
+        # TODO: Embed src, pass through LSTM, return outputs and hidden states
+        raise NotImplementedError("Implement Encoder.forward")
+
+
+class BahdanauAttention(nn.Module):
+    """
+    Bahdanau (additive) attention mechanism.
+
+    Computes attention weights over encoder outputs conditioned on
+    the decoder's current hidden state.
+
+    Formula:
+        score(h_dec, h_enc) = v^T * tanh(W1 * h_dec + W2 * h_enc)
+        alpha = softmax(scores)
+        context = sum(alpha * encoder_outputs)
+
+    Args:
+        hidden_dim : encoder and decoder hidden size
+
+    Test checks:
+        - forward(decoder_hidden, encoder_outputs) returns
+          (context, attention_weights)
+        - context shape: (batch, hidden_dim)
+        - attention_weights shape: (batch, src_len) that sum to ~1.0
+    """
+
+    def __init__(self, hidden_dim: int):
+        super().__init__()
+        # TODO: Define W1, W2, v as Linear layers (no bias on v)
+        raise NotImplementedError("Implement BahdanauAttention.__init__")
+
+    def forward(
+        self,
+        decoder_hidden: torch.Tensor,
+        encoder_outputs: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        # TODO: Compute attention scores, weights, and weighted context vector
+        raise NotImplementedError("Implement BahdanauAttention.forward")
+
+
+class Decoder(nn.Module):
+    """
+    LSTM Decoder with Bahdanau attention.
+
+    At each step:
+        1. Embed the previous token
+        2. Concatenate embedding with context vector
+        3. Pass through LSTM
+        4. Project to vocabulary: Linear(hidden_dim, vocab_size)
+
+    Args:
+        vocab_size : target vocabulary size
+        embed_dim  : embedding dimension
+        hidden_dim : LSTM hidden size (must match encoder)
+        num_layers : number of LSTM layers
+        dropout    : dropout probability
+
+    Test checks:
+        - forward(tgt_token, hidden, cell, encoder_outputs) returns
+          (logits, hidden, cell, attention_weights)
+        - logits shape: (batch, vocab_size)
+    """
+
+    def __init__(
+        self,
+        vocab_size: int,
+        embed_dim: int = 128,
+        hidden_dim: int = 256,
+        num_layers: int = 2,
+        dropout: float = 0.3,
+    ):
+        super().__init__()
+        # TODO: Define embedding, attention (BahdanauAttention), LSTM, fc, dropout
+        raise NotImplementedError("Implement Decoder.__init__")
+
+    def forward(
+        self,
+        tgt_token: torch.Tensor,
+        hidden: torch.Tensor,
+        cell: torch.Tensor,
+        encoder_outputs: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        # TODO: Implement one decoding step with attention
+        raise NotImplementedError("Implement Decoder.forward")
+
+
+class Seq2SeqModel(nn.Module):
+    """
+    Full Sequence-to-Sequence model for text summarization.
+
+    Combines Encoder + Decoder with teacher forcing during training.
+
+    Args:
+        encoder         : Encoder instance
+        decoder         : Decoder instance
+        teacher_forcing_ratio : probability of using ground-truth token (default 0.5)
+
+    Test checks:
+        - forward(src, tgt) returns output tensor of shape
+          (batch, tgt_len - 1, tgt_vocab_size)
+        - Works with teacher_forcing_ratio = 0.0 (fully autoregressive)
+        - Works with teacher_forcing_ratio = 1.0 (fully teacher-forced)
+    """
+
+    def __init__(
+        self,
+        encoder: Encoder,
+        decoder: Decoder,
+        teacher_forcing_ratio: float = 0.5,
+    ):
+        super().__init__()
+        # TODO: Store encoder, decoder, teacher_forcing_ratio
+        raise NotImplementedError("Implement Seq2SeqModel.__init__")
+
+    def forward(
+        self,
+        src: torch.Tensor,
+        tgt: torch.Tensor,
+    ) -> torch.Tensor:
+        """
+        Args:
+            src : (batch, src_len) source token indices
+            tgt : (batch, tgt_len) target token indices (including <sos> token)
+
+        Returns:
+            outputs : (batch, tgt_len - 1, vocab_size) logits for each target step
+        """
+        # TODO: Encode src, then decode step-by-step using teacher forcing
+        raise NotImplementedError("Implement Seq2SeqModel.forward")

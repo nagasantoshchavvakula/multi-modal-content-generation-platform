@@ -1,0 +1,165 @@
+"""
+Module 4: Streamlit Web Application
+=====================================
+Implement the Streamlit UI below.
+
+Run with:
+    streamlit run src/platform/app.py
+
+The UI must have:
+    1. A sidebar with a "Model" selector (CNN / RNN / Transformer)
+    2. A main panel with model-specific controls
+    3. A "Generate" button that calls the appropriate backend
+    4. A results area that shows the generated output
+
+The test suite will import this module and check that the page config and
+the three generator functions exist and are callable.
+"""
+
+import streamlit as st
+import requests
+import base64
+from PIL import Image
+import io
+
+
+# ---------------------------------------------------------------------------
+# Page configuration — DO NOT REMOVE, the tests check for this call
+# ---------------------------------------------------------------------------
+st.set_page_config(
+    page_title="Multi-Modal Content Generator",
+    page_icon="🎨",
+    layout="wide",
+)
+
+
+# ---------------------------------------------------------------------------
+# Helper: call the FastAPI backend
+# ---------------------------------------------------------------------------
+API_BASE = "http://localhost:8000"
+
+
+def call_api(endpoint: str, payload: dict) -> dict:
+    """POST to the FastAPI backend and return JSON. Show error on failure."""
+    try:
+        resp = requests.post(f"{API_BASE}{endpoint}", json=payload, timeout=30)
+        resp.raise_for_status()
+        return resp.json()
+    except Exception as e:
+        st.error(f"API error: {e}")
+        return {}
+
+
+# ---------------------------------------------------------------------------
+# Generator panels — implement each function below
+# ---------------------------------------------------------------------------
+
+def show_cnn_generator():
+    """
+    Render the CNN image generation panel.
+
+    Must include:
+        - A slider for noise_scale (0.0 to 1.0)
+        - An optional number input for latent_seed
+        - A "Generate Image" button
+        - Display the returned image using st.image()
+
+    Test checks:
+        - Function exists and is callable
+        - No unhandled exceptions when called in a test context
+    """
+    st.header("CNN Image Generator")
+    st.markdown(
+        "Generates image variations by sampling the CNN autoencoder's latent space."
+    )
+    # TODO: Add noise_scale slider
+    # TODO: Add optional latent_seed number input
+    # TODO: Add "Generate Image" button
+    # TODO: On button click, call the /generate/image API and display the image
+    raise NotImplementedError("Implement show_cnn_generator()")
+
+
+def show_rnn_generator():
+    """
+    Render the RNN text generation panel.
+
+    Must include:
+        - A text area for the seed prompt
+        - A slider for max_length (10 to 500)
+        - A slider for temperature (0.1 to 2.0)
+        - A selectbox for model_type ("char_rnn" / "word_lstm")
+        - A "Generate Text" button
+        - Display the returned text using st.write() or st.text_area()
+
+    Test checks:
+        - Function exists and is callable
+    """
+    st.header("RNN Text Generator")
+    st.markdown("Generates product descriptions using LSTM/GRU neural networks.")
+    # TODO: Add seed prompt text area
+    # TODO: Add max_length and temperature sliders
+    # TODO: Add model_type selectbox
+    # TODO: Add "Generate Text" button and display result
+    raise NotImplementedError("Implement show_rnn_generator()")
+
+
+def show_transformer_generator():
+    """
+    Render the Transformer content creation panel.
+
+    Must include:
+        - A text area for the prompt
+        - A selectbox for task ("generate", "summarize", "classify", "few_shot")
+        - A slider for max_tokens (10 to 500)
+        - For few_shot task: an area to add example input/output pairs
+        - A "Generate Content" button
+        - Display the returned output
+
+    Test checks:
+        - Function exists and is callable
+    """
+    st.header("Transformer Content Creator")
+    st.markdown(
+        "Uses GPT-2, BERT, and T5 for advanced content generation and analysis."
+    )
+    # TODO: Add prompt text area
+    # TODO: Add task selectbox with options: generate, summarize, classify, few_shot
+    # TODO: Add max_tokens slider
+    # TODO: Add few-shot examples input (shown only when task == "few_shot")
+    # TODO: Add "Generate Content" button and display result
+    raise NotImplementedError("Implement show_transformer_generator()")
+
+
+# ---------------------------------------------------------------------------
+# Main app layout
+# ---------------------------------------------------------------------------
+
+def main():
+    st.title("Multi-Modal Content Generation Platform")
+    st.markdown(
+        "An integrated platform combining CNN, RNN, and Transformer models "
+        "for creative content generation."
+    )
+
+    with st.sidebar:
+        st.header("Model Selection")
+        model_choice = st.selectbox(
+            "Choose a generation model:",
+            options=["CNN Image Generator", "RNN Text Generator", "Transformer Content Creator"],
+        )
+        st.markdown("---")
+        st.info(
+            "Make sure the FastAPI backend is running:\n\n"
+            "`uvicorn src.platform.api:app --reload`"
+        )
+
+    if model_choice == "CNN Image Generator":
+        show_cnn_generator()
+    elif model_choice == "RNN Text Generator":
+        show_rnn_generator()
+    else:
+        show_transformer_generator()
+
+
+if __name__ == "__main__":
+    main()

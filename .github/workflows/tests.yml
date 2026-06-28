@@ -1,0 +1,62 @@
+name: Automated Assignment Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Cache HuggingFace models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: ${{ runner.os }}-hf-models-distilgpt2-t5small-bertbase
+          restore-keys: |
+            ${{ runner.os }}-hf-models-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Module 1 — CNN tests
+        run: pytest tests/test_cnn.py -v --tb=short
+        continue-on-error: false
+
+      - name: Run Module 2 — RNN tests
+        run: pytest tests/test_rnn.py -v --tb=short
+        continue-on-error: false
+
+      - name: Run Module 3 — Transformer tests
+        run: pytest tests/test_transformer.py -v --tb=short
+        continue-on-error: false
+
+      - name: Run Module 4 — Platform tests
+        run: pytest tests/test_platform.py -v --tb=short
+        continue-on-error: false
+
+      - name: Generate test summary
+        if: always()
+        run: pytest tests/ -v --tb=short --no-header -q 2>&1 | tail -20

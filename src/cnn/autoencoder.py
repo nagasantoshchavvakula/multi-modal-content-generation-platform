@@ -1,0 +1,162 @@
+"""
+Module 1: CNN-Based Image Generator
+====================================
+Implement the classes below. Each class has a docstring explaining what it
+must do and what the test suite will check.
+
+Search for "# TODO" to find every place you need to write code.
+Do NOT change any method signatures — the tests depend on them.
+"""
+
+import torch
+import torch.nn as nn
+from typing import Tuple
+
+
+class ResidualBlock(nn.Module):
+    """
+    A residual (skip-connection) block used inside the encoder and decoder.
+
+    Architecture:
+        x --> Conv2d --> BN --> ReLU --> Conv2d --> BN --> (+x) --> ReLU --> out
+
+    The skip connection adds the INPUT directly to the output of the two
+    conv layers (identity shortcut). If the number of channels changes you
+    must use a 1x1 conv to project x before adding.
+
+    Args:
+        in_channels  : number of input feature-map channels
+        out_channels : number of output feature-map channels
+
+    Test checks:
+        - Output shape == input shape when in_channels == out_channels
+        - Output shape channels == out_channels when they differ
+        - Gradients flow back through the skip connection (no dead neurons)
+    """
+
+    def __init__(self, in_channels: int, out_channels: int):
+        super().__init__()
+        # TODO: Define self.conv1, self.bn1, self.conv2, self.bn2
+        # TODO: Define self.shortcut (identity or 1x1 conv if channels differ)
+        # TODO: Define self.relu
+        raise NotImplementedError("Implement ResidualBlock.__init__")
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # TODO: Implement the forward pass with skip connection
+        raise NotImplementedError("Implement ResidualBlock.forward")
+
+
+class ConvEncoder(nn.Module):
+    """
+    CNN Encoder: compresses an image into a latent vector.
+
+    Architecture (minimum requirements):
+        Conv2d(in_channels, 32, 3, stride=2, padding=1) -> BN -> ReLU
+        Conv2d(32, 64, 3, stride=2, padding=1)          -> BN -> ReLU
+        Conv2d(64, 128, 3, stride=2, padding=1)         -> BN -> ReLU
+        ResidualBlock(128, 128)
+        Flatten -> Linear -> latent_dim
+
+    Args:
+        in_channels : image channels (1 for grayscale, 3 for RGB)
+        latent_dim  : size of the compressed latent vector
+        image_size  : spatial size of the input image (assumed square)
+
+    Test checks:
+        - Output shape is (batch_size, latent_dim)
+        - Works for both grayscale (1 ch) and RGB (3 ch) inputs
+    """
+
+    def __init__(self, in_channels: int = 1, latent_dim: int = 128, image_size: int = 28):
+        super().__init__()
+        self.latent_dim = latent_dim
+        # TODO: Build the convolutional layers described above
+        # TODO: Calculate the flattened size after the conv layers
+        # TODO: Add a Linear layer projecting to latent_dim
+        raise NotImplementedError("Implement ConvEncoder.__init__")
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # TODO: Pass x through conv layers, flatten, project to latent vector
+        raise NotImplementedError("Implement ConvEncoder.forward")
+
+
+class ConvDecoder(nn.Module):
+    """
+    CNN Decoder: reconstructs an image from a latent vector.
+
+    Architecture (minimum requirements):
+        Linear(latent_dim, 128 * h * w) -> Reshape
+        ConvTranspose2d(128, 64, 4, stride=2, padding=1)  -> BN -> ReLU
+        ConvTranspose2d(64, 32, 4, stride=2, padding=1)   -> BN -> ReLU
+        ConvTranspose2d(32, out_channels, 4, stride=2, padding=1) -> Tanh/Sigmoid
+
+    Args:
+        out_channels : image channels (1 for grayscale, 3 for RGB)
+        latent_dim   : size of the input latent vector
+        image_size   : spatial size of the target output image (assumed square)
+
+    Test checks:
+        - Output shape is (batch_size, out_channels, image_size, image_size)
+        - Output pixel values are in a bounded range (e.g., [-1, 1] or [0, 1])
+    """
+
+    def __init__(self, out_channels: int = 1, latent_dim: int = 128, image_size: int = 28):
+        super().__init__()
+        self.image_size = image_size
+        # TODO: Build the transposed conv layers described above
+        # TODO: Calculate the starting spatial size before upsampling
+        raise NotImplementedError("Implement ConvDecoder.__init__")
+
+    def forward(self, z: torch.Tensor) -> torch.Tensor:
+        # TODO: Project z, reshape, pass through transposed conv layers
+        raise NotImplementedError("Implement ConvDecoder.forward")
+
+
+class Autoencoder(nn.Module):
+    """
+    Full Autoencoder = ConvEncoder + ConvDecoder.
+
+    Args:
+        in_channels : image channels
+        latent_dim  : size of the latent space
+        image_size  : spatial size of the input/output image
+
+    Test checks:
+        - `encode(x)` returns a tensor of shape (B, latent_dim)
+        - `decode(z)` returns a tensor of shape (B, in_channels, image_size, image_size)
+        - `forward(x)` returns a tensor of the SAME shape as x
+        - Reconstruction loss (MSE) is finite and differentiable
+    """
+
+    def __init__(self, in_channels: int = 1, latent_dim: int = 128, image_size: int = 28):
+        super().__init__()
+        # TODO: Instantiate self.encoder (ConvEncoder) and self.decoder (ConvDecoder)
+        raise NotImplementedError("Implement Autoencoder.__init__")
+
+    def encode(self, x: torch.Tensor) -> torch.Tensor:
+        # TODO: Return latent vector z
+        raise NotImplementedError("Implement Autoencoder.encode")
+
+    def decode(self, z: torch.Tensor) -> torch.Tensor:
+        # TODO: Return reconstructed image
+        raise NotImplementedError("Implement Autoencoder.decode")
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # TODO: Encode then decode; return reconstruction
+        raise NotImplementedError("Implement Autoencoder.forward")
+
+    def generate_variation(self, x: torch.Tensor, noise_scale: float = 0.1) -> torch.Tensor:
+        """
+        Generate an image variation by adding Gaussian noise to the latent vector.
+
+        Steps:
+            1. Encode x to get z
+            2. Add Gaussian noise: z_noisy = z + noise_scale * randn_like(z)
+            3. Decode z_noisy and return
+
+        Test checks:
+            - Output shape == x.shape
+            - Output is different from x (noise was added)
+        """
+        # TODO: Implement variation generation
+        raise NotImplementedError("Implement Autoencoder.generate_variation")
