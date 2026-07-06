@@ -124,13 +124,52 @@ class ConvEncoder(nn.Module):
         # TODO: Build the convolutional layers described above
         # TODO: Calculate the flattened size after the conv layers
         # TODO: Add a Linear layer projecting to latent_dim
-        raise NotImplementedError("Implement ConvEncoder.__init__")
+        # raise NotImplementedError("Implement ConvEncoder.__init__")
+        
+        # Define the convolutional layers
+        self.features = nn.Sequential(
+            nn.Conv2d(in_channels, 32, kernel_size=3, stride=2, padding=1),
+            nn.BatchNorm2d(32),
+            nn.ReLU(inplace=True),
+            
+            nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(inplace=True),
+            
+            nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
+            nn.BatchNorm2d(128),
+            nn.ReLU(inplace=True),
+            
+            # Add a ResidualBlock
+            ResidualBlock(128, 128)
+        )
+        # Calculate the size of the feature map after the conv layers
+        # Assuming input image size is square and divisible by 8 (due to 3 stride=2 conv layers)
+        feature_map_size = image_size 
+        for _ in range(3):  # 3 conv layers with stride=2
+            feature_map_size = (feature_map_size + 1) // 2  # ceil division for odd sizes
+        
+        # Calculate the flattened size after the conv layers
+        feature_size = 128 * feature_map_size * feature_map_size
+        self.flattened_size = feature_size 
+        
+        # Define the flattening and linear projection layers
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(feature_size, latent_dim)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # TODO: Pass x through conv layers, flatten, project to latent vector
-        raise NotImplementedError("Implement ConvEncoder.forward")
-
-
+        # raise NotImplementedError("Implement ConvEncoder.forward")
+        
+        # Pass through the convolutional feature extractor
+        x = self.features(x)
+        x = self.flatten(x)
+        # Project to latent vector
+        x = self.fc(x)
+        
+        # Return the latent vector
+        return x
+    
 class ConvDecoder(nn.Module):
     """
     CNN Decoder: reconstructs an image from a latent vector.
