@@ -39,13 +39,64 @@ class ResidualBlock(nn.Module):
         # TODO: Define self.conv1, self.bn1, self.conv2, self.bn2
         # TODO: Define self.shortcut (identity or 1x1 conv if channels differ)
         # TODO: Define self.relu
-        raise NotImplementedError("Implement ResidualBlock.__init__")
+        # raise NotImplementedError("Implement ResidualBlock.__init__")
+        
+        # Define the first convolutional layer
+        self.conv1 = nn.Conv2d(
+            in_channels, 
+            out_channels, 
+            kernel_size=3, 
+            stride=1, 
+            padding=1
+        )
+        # Define the first batch normalization layer
+        self.bn1 = nn.BatchNorm2d(out_channels)
+        # Define the second convolutional layer
+        self.conv2 = nn.Conv2d(
+            out_channels, 
+            out_channels, 
+            kernel_size=3, 
+            stride=1, 
+            padding=1
+        )
+        # Define the second batch normalization layer
+        self.bn2 = nn.BatchNorm2d(out_channels)
+        
+        # Define the shortcut connection
+        if in_channels == out_channels:
+            self.shortcut = nn.Identity()
+        else:
+            self.shortcut = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels, kernel_size=1),
+                nn.BatchNorm2d(out_channels)
+            )
+            
+        # Define the ReLU activation function
+        self.relu = nn.ReLU(inplace=True)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # TODO: Implement the forward pass with skip connection
-        raise NotImplementedError("Implement ResidualBlock.forward")
-
-
+        # raise NotImplementedError("Implement ResidualBlock.forward")
+        
+        # Compute the identity shortcut
+        identity = self.shortcut(x)
+        
+        # Pass through the first convolutional layer, batch normalization, and ReLU
+        out = self.conv1(x)
+        out = self.bn1(out)
+        out = self.relu(out)
+        
+        # Pass through the second convolutional layer and batch normalization
+        out = self.conv2(out)
+        out = self.bn2(out)
+        
+        # Add the identity shortcut to the output
+        out+= identity
+        out = self.relu(out)
+        
+        # Return the final output
+        return out
+        
 class ConvEncoder(nn.Module):
     """
     CNN Encoder: compresses an image into a latent vector.
