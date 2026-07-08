@@ -99,4 +99,30 @@ def evaluate_reconstruction(
         - num_samples matches the test set size
     """
     # TODO: Implement evaluation without gradient computation
-    raise NotImplementedError("Implement evaluate_reconstruction")
+    # raise NotImplementedError("Implement evaluate_reconstruction")
+    # Move model to the specified device
+    model = model.to(device)
+    model.eval()  # Set model to evaluation mode
+    
+    criterion = nn.MSELoss(reduction='sum')  # Sum to compute total loss
+    total_loss = 0.0 # Total loss accumulator
+    total_samples = 0  # Total number of samples evaluated 
+    
+    with torch.no_grad():  # Disable gradient computation
+        
+        for images, _ in test_loader:
+            images = images.to(device)
+            
+            outputs = model(images)  # Forward pass
+            loss = criterion(outputs, images)  # Compute reconstruction loss
+            batch_size = images.size(0) # Number of samples in the batch
+            total_loss += loss.item() * batch_size  # Accumulate total loss(product of loss and batch size)
+            total_samples += batch_size  # Accumulate total number of samples
+            
+    avg_loss = total_loss / total_samples  # Average loss over all samples
+    
+    # Return the evaluation results as a dictionary
+    return {
+        "mse_loss": avg_loss,
+        "num_samples": total_samples
+    }
