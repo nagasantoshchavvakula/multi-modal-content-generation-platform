@@ -195,11 +195,53 @@ class ConvDecoder(nn.Module):
         self.image_size = image_size
         # TODO: Build the transposed conv layers described above
         # TODO: Calculate the starting spatial size before upsampling
-        raise NotImplementedError("Implement ConvDecoder.__init__")
+        # raise NotImplementedError("Implement ConvDecoder.__init__")
+        feature_map_size = image_size
+        for _ in range(3):  # 3 conv transpose layers with stride=2
+            feature_map_size = (feature_map_size + 1) // 2  # ceil division for odd sizes
+            
+        self.feature_map_size = feature_map_size
+        
+        self.fc = nn.Linear(
+            latent_dim, 
+            128 * feature_map_size * feature_map_size
+        )
+        
+        self.decoder = nn.Sequential(
+            nn.ConvTranspose2d(128, 64, kernel_size=4, stride=2, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(inplace=True),
+            
+            nn.ConvTranspose2d(64, 32, kernel_size=4, stride=2, padding=1),
+            nn.BatchNorm2d(32),
+            nn.ReLU(inplace=True),
+            
+            nn.ConvTranspose2d(32, out_channels, kernel_size=4, stride=2, padding=1),
+            nn.Tanh()  # Assuming output is normalized to [-1, 1]
+        )
+        
 
     def forward(self, z: torch.Tensor) -> torch.Tensor:
         # TODO: Project z, reshape, pass through transposed conv layers
-        raise NotImplementedError("Implement ConvDecoder.forward")
+        # raise NotImplementedError("Implement ConvDecoder.forward")
+        # Project the latent vector to the feature map size
+        x = self.fc(z)
+        
+        x = x.view(
+            z.size(0), 128, self.feature_map_size, self.feature_map_size
+        )
+        
+        x = self.decoder(x)
+        # Ensure output matches requested image size
+        if x.shape[-1] != self.image_size:
+            x = nn.functional.interpolate(
+                x, 
+                size=(self.image_size, self.image_size), 
+                mode='bilinear', 
+                align_corners=False
+            )
+        # Return the reconstructed image
+        return x
 
 
 class Autoencoder(nn.Module):
