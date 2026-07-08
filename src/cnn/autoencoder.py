@@ -263,19 +263,35 @@ class Autoencoder(nn.Module):
     def __init__(self, in_channels: int = 1, latent_dim: int = 128, image_size: int = 28):
         super().__init__()
         # TODO: Instantiate self.encoder (ConvEncoder) and self.decoder (ConvDecoder)
-        raise NotImplementedError("Implement Autoencoder.__init__")
+        # raise NotImplementedError("Implement Autoencoder.__init__")
+        # Instantiate the encoder and decoder
+        self.encoder = ConvEncoder(
+            in_channels, 
+            latent_dim, 
+            image_size
+        )
+        self.decoder = ConvDecoder(
+            in_channels,
+            latent_dim,
+            image_size
+        )
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:
         # TODO: Return latent vector z
-        raise NotImplementedError("Implement Autoencoder.encode")
+        # raise NotImplementedError("Implement Autoencoder.encode")
+        return self.encoder(x)
 
     def decode(self, z: torch.Tensor) -> torch.Tensor:
         # TODO: Return reconstructed image
-        raise NotImplementedError("Implement Autoencoder.decode")
+        # raise NotImplementedError("Implement Autoencoder.decode")
+        return self.decoder(z)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # TODO: Encode then decode; return reconstruction
-        raise NotImplementedError("Implement Autoencoder.forward")
+        # raise NotImplementedError("Implement Autoencoder.forward")
+        z = self.encode(x)
+        x_recon = self.decode(z)
+        return x_recon
 
     def generate_variation(self, x: torch.Tensor, noise_scale: float = 0.1) -> torch.Tensor:
         """
@@ -291,4 +307,8 @@ class Autoencoder(nn.Module):
             - Output is different from x (noise was added)
         """
         # TODO: Implement variation generation
-        raise NotImplementedError("Implement Autoencoder.generate_variation")
+        # raise NotImplementedError("Implement Autoencoder.generate_variation")
+        z = self.encode(x)
+        z_noisy = z + noise_scale * torch.randn_like(z)
+        x_variation = self.decode(z_noisy)
+        return x_variation
