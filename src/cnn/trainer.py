@@ -46,7 +46,37 @@ def train_autoencoder(
     # TODO: Set up optimizer and criterion
     # TODO: Write the training loop
     # TODO: Collect and return epoch losses
-    raise NotImplementedError("Implement train_autoencoder")
+    # raise NotImplementedError("Implement train_autoencoder")
+    
+    # Move model to the specified device
+    model = model.to(device)
+    # Set up optimizer and criterion
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    # Reconstruction loss criterion
+    criterion = nn.MSELoss()
+    
+    # List to store average loss for each epoch
+    epoch_losses = []
+    
+    for epoch in range(num_epochs):
+        model.train()  # Set model to training mode
+        running_loss = 0.0
+        
+        for images, _ in train_loader:
+            # Move images to the specified device
+            images = images.to(device)
+            # Zero the gradients
+            optimizer.zero_grad()
+            outputs = model(images)  # Forward pass
+            loss = criterion(outputs, images)  # Compute reconstruction loss
+            loss.backward()  # Backward pass
+            optimizer.step()  # Update weights
+            running_loss += loss.item()
+        avg_loss = running_loss / len(train_loader)  # Average loss for the epoch
+        epoch_losses.append(avg_loss)
+        
+    # Return the list of average losses per epoch
+    return epoch_losses
 
 
 def evaluate_reconstruction(
