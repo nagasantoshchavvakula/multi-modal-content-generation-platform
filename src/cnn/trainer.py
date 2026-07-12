@@ -46,7 +46,37 @@ def train_autoencoder(
     # TODO: Set up optimizer and criterion
     # TODO: Write the training loop
     # TODO: Collect and return epoch losses
-    raise NotImplementedError("Implement train_autoencoder")
+    # raise NotImplementedError("Implement train_autoencoder")
+    
+    # Move model to the specified device
+    model = model.to(device)
+    # Set up optimizer and criterion
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    # Reconstruction loss criterion
+    criterion = nn.MSELoss()
+    
+    # List to store average loss for each epoch
+    epoch_losses = []
+    
+    for epoch in range(num_epochs):
+        model.train()  # Set model to training mode
+        running_loss = 0.0
+        
+        for images, _ in train_loader:
+            # Move images to the specified device
+            images = images.to(device)
+            # Zero the gradients
+            optimizer.zero_grad()
+            outputs = model(images)  # Forward pass
+            loss = criterion(outputs, images)  # Compute reconstruction loss
+            loss.backward()  # Backward pass
+            optimizer.step()  # Update weights
+            running_loss += loss.item()
+        avg_loss = running_loss / len(train_loader)  # Average loss for the epoch
+        epoch_losses.append(avg_loss)
+        
+    # Return the list of average losses per epoch
+    return epoch_losses
 
 
 def evaluate_reconstruction(
@@ -69,4 +99,30 @@ def evaluate_reconstruction(
         - num_samples matches the test set size
     """
     # TODO: Implement evaluation without gradient computation
-    raise NotImplementedError("Implement evaluate_reconstruction")
+    # raise NotImplementedError("Implement evaluate_reconstruction")
+    # Move model to the specified device
+    model = model.to(device)
+    model.eval()  # Set model to evaluation mode
+    
+    criterion = nn.MSELoss(reduction='sum')  # Sum to compute total loss
+    total_loss = 0.0 # Total loss accumulator
+    total_samples = 0  # Total number of samples evaluated 
+    
+    with torch.no_grad():  # Disable gradient computation
+        
+        for images, _ in test_loader:
+            images = images.to(device)
+            
+            outputs = model(images)  # Forward pass
+            loss = criterion(outputs, images)  # Compute reconstruction loss
+            batch_size = images.size(0) # Number of samples in the batch
+            total_loss += loss.item() * batch_size  # Accumulate total loss(product of loss and batch size)
+            total_samples += batch_size  # Accumulate total number of samples
+            
+    avg_loss = total_loss / total_samples  # Average loss over all samples
+    
+    # Return the evaluation results as a dictionary
+    return {
+        "mse_loss": avg_loss,
+        "num_samples": total_samples
+    }
