@@ -41,15 +41,37 @@ class Encoder(nn.Module):
     ):
         super().__init__()
         # TODO: Define embedding and LSTM
-        raise NotImplementedError("Implement Encoder.__init__")
+        # raise NotImplementedError("Implement Encoder.__init__")
+        
+        # Convert token IDs to dense vectors
+        self.embedding = nn.Embedding(
+            num_embeddings=vocab_size,
+            embedding_dim=embed_dim,
+        )
+        # Encode the input sequence into hidden states
+        self.lstm = nn.LSTM(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout if num_layers > 1 else 0.0,  # No dropout for single layer
+        )
 
     def forward(
         self, src: torch.Tensor
     ) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
         # TODO: Embed src, pass through LSTM, return outputs and hidden states
-        raise NotImplementedError("Implement Encoder.forward")
-
-
+        # raise NotImplementedError("Implement Encoder.forward")
+        
+        # Convert token IDs into embeddings
+        embedded = self.embedding(src)  # Shape: (batch, src_len, embed_dim)
+        
+        # Pass embeddings through the LSTM
+        outputs, (hidden, cell) = self.lstm(embedded)  # outputs: (batch, src_len, hidden_dim)
+        
+        # Return the outputs and the final hidden and cell states
+        return outputs, (hidden, cell)
+        
 class BahdanauAttention(nn.Module):
     """
     Bahdanau (additive) attention mechanism.
