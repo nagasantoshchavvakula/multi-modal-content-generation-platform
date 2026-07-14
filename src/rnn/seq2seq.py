@@ -97,7 +97,14 @@ class BahdanauAttention(nn.Module):
     def __init__(self, hidden_dim: int):
         super().__init__()
         # TODO: Define W1, W2, v as Linear layers (no bias on v)
-        raise NotImplementedError("Implement BahdanauAttention.__init__")
+        # raise NotImplementedError("Implement BahdanauAttention.__init__")
+        
+        # Linear transformation for decode and encode states
+        self.W1 = nn.Linear(hidden_dim, hidden_dim)
+        self.W2 = nn.Linear(hidden_dim, hidden_dim)
+        
+        # Projects attention scores to a single value (no bias)
+        self.v = nn.Linear(hidden_dim, 1, bias=False)   
 
     def forward(
         self,
@@ -105,9 +112,30 @@ class BahdanauAttention(nn.Module):
         encoder_outputs: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         # TODO: Compute attention scores, weights, and weighted context vector
-        raise NotImplementedError("Implement BahdanauAttention.forward")
-
-
+        # raise NotImplementedError("Implement BahdanauAttention.forward")
+        
+        # Expand decoder hideen states across all source positions
+        decoder_hidden = decoder_hidden.unsqueeze(1)  # Shape: (batch, 1, hidden_dim)
+        
+        # Compute attention scores
+        scores = self.v(
+            torch.tanh(
+                self.W1(decoder_hidden) + 
+                self.W2(encoder_outputs)
+                )
+            ).squeeze(-1)  # Shape: (batch, src_len) 
+        
+        # Normalize scores to get attention weights
+        attention_weights = F.softmax(scores, dim=1)  # Shape: (batch, src_len)
+        
+        # Compute weighted context vector
+        context = torch.bmm(
+            attention_weights.unsqueeze(1), 
+            encoder_outputs
+        ).squeeze(1)  # Shape: (batch, hidden_dim)
+        
+        # Return context vector and attention weights
+        return context, attention_weights
 class Decoder(nn.Module):
     """
     LSTM Decoder with Bahdanau attention.
