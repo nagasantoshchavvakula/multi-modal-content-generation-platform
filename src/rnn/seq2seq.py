@@ -169,7 +169,28 @@ class Decoder(nn.Module):
     ):
         super().__init__()
         # TODO: Define embedding, attention (BahdanauAttention), LSTM, fc, dropout
-        raise NotImplementedError("Implement Decoder.__init__")
+        # raise NotImplementedError("Implement Decoder.__init__")
+        
+        # Convert token IDs to embeddings
+        self.embedding = nn.Embedding(vocab_size, embed_dim)
+        
+        # Attention module
+        self.attention = BahdanauAttention(hidden_dim)
+        
+        # Dropout for embeddings
+        self.dropout = nn.Dropout(dropout)
+        
+        # LSTM takes embeddings + context vector
+        self.lstm = nn.LSTM(
+            input_size=embed_dim + hidden_dim,
+            hidden_size=hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout if num_layers > 1 else 0.0,  # No dropout for single layer
+        )
+        
+        # Project hidden state to vocabulory
+        self.fc = nn.Linear(hidden_dim, vocab_size)
 
     def forward(
         self,
@@ -179,9 +200,36 @@ class Decoder(nn.Module):
         encoder_outputs: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         # TODO: Implement one decoding step with attention
-        raise NotImplementedError("Implement Decoder.forward")
-
-
+        # raise NotImplementedError("Implement Decoder.forward")
+        
+        # Embed previous token
+        embedded = self.embedding(tgt_token)
+        embedded = self.dropout(embedded)  # Shape: (batch, embed_dim)
+        embedded = embedded.unsqueeze(1)  # Shape: (batch, 1, embed_dim)
+        
+        # USe the top decode layer for attention
+        context, attention_weights = self.attention(
+            hidden[-1], 
+            encoder_outputs
+        )  # Shape: (batch, hidden_dim)
+        
+        # Add time dimension
+        context = context.unsqueeze(1)  # Shape: (batch, 1, hidden_dim)
+        
+        # Combine embedding and context
+        lstm_input = torch.cat((embedded, context), dim=2)  # Shape: (batch, 1, embed_dim + hidden_dim)
+        
+        # Decode one time step
+        outputs, (hidden, cell) = self.lstm(
+            lstm_input, 
+            (hidden, cell)
+        )  # outputs: (batch, 1, hidden_dim)
+        
+        # Convert hidden state to vocabulary logits
+        logits = self.fc(outputs.squeeze(1))  # Shape: (batch, vocab_size
+        
+        # Return logits, updated hidden and cell states, and attention weights
+        return logits, hidden, cell, attention_weights
 class Seq2SeqModel(nn.Module):
     """
     Full Sequence-to-Sequence model for text summarization.
