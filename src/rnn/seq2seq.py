@@ -256,7 +256,12 @@ class Seq2SeqModel(nn.Module):
     ):
         super().__init__()
         # TODO: Store encoder, decoder, teacher_forcing_ratio
-        raise NotImplementedError("Implement Seq2SeqModel.__init__")
+        # raise NotImplementedError("Implement Seq2SeqModel.__init__")
+        
+        # Store model components and teacher forcing ratio
+        self.encoder = encoder
+        self.decoder = decoder
+        self.teacher_forcing_ratio = teacher_forcing_ratio
 
     def forward(
         self,
@@ -272,4 +277,52 @@ class Seq2SeqModel(nn.Module):
             outputs : (batch, tgt_len - 1, vocab_size) logits for each target step
         """
         # TODO: Encode src, then decode step-by-step using teacher forcing
-        raise NotImplementedError("Implement Seq2SeqModel.forward")
+        # raise NotImplementedError("Implement Seq2SeqModel.forward")
+        
+        # Get batch size and target length
+        batch_size = src.size(0)
+        tgt_len = tgt.size(1)
+        vocab_size = self.decoder.fc.out_features
+        
+        # Store decoder predictions
+        outputs = torch.zeros(
+            batch_size, 
+            tgt_len - 1, 
+            vocab_size,
+            device=src.device,
+        )
+        
+        # Encode source sequence
+        encoder_outputs, (hidden, cell) = self.encoder(src)
+        
+        # First decoder input is the <sos> token (tgt[:, 0])
+        decoder_input = tgt[:, 0]  # Shape: (batch,)
+        
+        # Decode one token at a time
+        for t in range(1, tgt_len):
+            # Decode one step
+            logits, hidden, cell, _ = self.decoder(
+                decoder_input, 
+                hidden, 
+                cell, 
+                encoder_outputs
+            )
+            
+            # Save current prediction
+            outputs[:, t - 1, :] = logits
+            
+            # Best predicted token
+            predicted_token = logits.argmax(dim=1)  # Shape: (batch,)
+            
+            # Apply teacher forcing
+            if torch.rand(1).item() < self.teacher_forcing_ratio:
+                # Use ground-truth token as next input
+                decoder_input = tgt[:, t]
+            else:
+                # Use model's own prediction as next input
+                decoder_input = predicted_token
+                
+        # Return all decoder outputs
+        return outputs
+            
+
