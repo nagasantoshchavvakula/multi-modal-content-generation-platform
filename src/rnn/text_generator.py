@@ -228,7 +228,31 @@ class WordLevelLSTM(nn.Module):
         self.hidden_dim = hidden_dim
         self.num_layers = num_layers
         # TODO: Define embedding, lstm, dropout, fc layers
-        raise NotImplementedError("Implement WordLevelLSTM.__init__")
+        # raise NotImplementedError("Implement WordLevelLSTM.__init__")
+        
+        # Embedding layer to covert word indices into dense vectors
+        self.embedding = nn.Embedding(
+            num_embeddings=vocab_size,
+            embedding_dim=embed_dim
+        )
+        
+        # Multi layer LSTM for sequence modeling
+        self.lstm = nn.LSTM(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout if num_layers > 1 else 0.0
+        )
+        
+        # Dropout layer to prevent overfitting
+        self.dropout = nn.Dropout(p=dropout)
+        
+        # Fully connected layer to project LSTM outputs to vocabulary logits
+        self.fc = nn.Linear(
+            in_features=hidden_dim,
+            out_features=vocab_size
+        )
 
     def forward(
         self,
@@ -236,15 +260,45 @@ class WordLevelLSTM(nn.Module):
         hidden: Optional[Tuple[torch.Tensor, torch.Tensor]] = None,
     ) -> Tuple[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
         # TODO: Embed -> LSTM -> Dropout -> Linear; return (logits, hidden)
-        raise NotImplementedError("Implement WordLevelLSTM.forward")
+        # raise NotImplementedError("Implement WordLevelLSTM.forward")
+        
+        # Convert word indices into dense embedding vectors
+        embedded = self.embedding(x)  # Shape: (batch, seq_len, embed_dim
+        
+        # Pass embeddings through the LSTM
+        output, hidden = self.lstm(embedded, hidden)  # output: (batch, seq_len, hidden_dim)
+        
+        # Apply dropouts to LSTM outputs
+        output = self.dropout(output)
+        
+        # Projects hidden states representations to vocabulary logits
+        logits = self.fc(output)  # Shape: (batch, seq_len, vocab_size)
+        
+        # Return logits and updated hidden state
+        return logits, hidden
 
     def init_hidden(
         self, batch_size: int, device: str = "cpu"
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """Return (h_0, c_0) zero tensors of shape (num_layers, batch_size, hidden_dim)."""
         # TODO: Return tuple of two zero tensors
-        raise NotImplementedError("Implement WordLevelLSTM.init_hidden")
-
+        # raise NotImplementedError("Implement WordLevelLSTM.init_hidden")
+        h_0 = torch.zeros(
+            self.num_layers, 
+            batch_size, 
+            self.hidden_dim, 
+            device=device
+        )
+        # Initialize cell state (c_0) with zeros
+        c_0 = torch.zeros(
+            self.num_layers, 
+            batch_size, 
+            self.hidden_dim, 
+            device=device
+        )
+        
+        # Return the initial hidden and cell states as a tuple
+        return (h_0, c_0)
 
 class BidirectionalRNN(nn.Module):
     """
