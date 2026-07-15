@@ -334,8 +334,45 @@ class BidirectionalRNN(nn.Module):
     ):
         super().__init__()
         # TODO: Define embedding, bidirectional LSTM, projection linear layer
-        raise NotImplementedError("Implement BidirectionalRNN.__init__")
+        # raise NotImplementedError("Implement BidirectionalRNN.__init__")
+        
+        # Embedding layer to convert token indices into dense vectors
+        self.embedding = nn.Embedding(
+            num_embeddings=vocab_size,
+            embedding_dim=embed_dim
+        )
+        
+        # Bidrectional LSTM
+        # Since it is bidirectional, the output feature size becomes
+        # hidden_dim * 2 (forward + backward hidden states)
+        self.lstm = nn.LSTM(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            bidirectional=True,
+            dropout=dropout if num_layers > 1 else 0.0,
+        )
+        
+        # Linear layer to project the concatenated forward and backward
+        # hidden states to the desired output dimension
+        self.fc = nn.Linear(
+            in_features=hidden_dim * 2,
+            out_features=output_dim,
+        )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # TODO: Embed -> BiLSTM -> project; return (batch, seq_len, output_dim)
-        raise NotImplementedError("Implement BidirectionalRNN.forward")
+        # raise NotImplementedError("Implement BidirectionalRNN.forward")
+        
+        # Convert token indices into dense embedding vectors
+        embedded = self.embedding(x)
+
+        # Pass embeddings through the bidirectional LSTM
+        outputs, _ = self.lstm(embedded)
+
+        # Project the bidirectional outputs to the desired output dimension
+        outputs = self.fc(outputs)
+
+        # Return projected outputs
+        return outputs
