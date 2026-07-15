@@ -48,18 +48,59 @@ class CharLevelRNN(nn.Module):
         self.hidden_dim = hidden_dim
         self.num_layers = num_layers
         # TODO: Define self.embedding, self.gru, self.fc
-        raise NotImplementedError("Implement CharLevelRNN.__init__")
+        # raise NotImplementedError("Implement CharLevelRNN.__init__")
+        
+        # Embedding layer to convert character indices to dense vectors
+        self.embedding = nn.Embedding(
+            num_embeddings=vocab_size, 
+            embedding_dim=embed_dim
+        )
+        
+        # Multi layer GRU for sequence modeling
+        self.gru = nn.GRU(
+            input_size=embed_dim,
+            hidden_size=hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout if num_layers > 1 else 0.0
+        )
+        
+        # Fully connected layer to map hidden states to vocabulary logits
+        self.fc = nn.Linear(
+            in_features=hidden_dim, 
+            out_features=vocab_size
+        )
 
     def forward(
         self, x: torch.Tensor, hidden: Optional[torch.Tensor] = None
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         # TODO: Embed x, pass through GRU, project to vocab_size
-        raise NotImplementedError("Implement CharLevelRNN.forward")
+        # raise NotImplementedError("Implement CharLevelRNN.forward")
+        
+        # Convert character indices into embeddings
+        embedded = self.embedding(x)  # Shape: (batch, seq_len, embed_dim)
+        
+        # Pass embeddings through the GRU
+        output, hidden = self.gru(embedded, hidden)  # output: (batch, seq_len, hidden_dim)
+        
+        # Project GRU outputs to vocabulary logits
+        logits = self.fc(output)  # Shape: (batch, seq_len, vocab_size
+        
+        # Return logits and updated hidden state
+        return logits, hidden
 
     def init_hidden(self, batch_size: int, device: str = "cpu") -> torch.Tensor:
         """Return a zero hidden state tensor of shape (num_layers, batch_size, hidden_dim)."""
         # TODO: Return zeros tensor on the correct device
-        raise NotImplementedError("Implement CharLevelRNN.init_hidden")
+        # raise NotImplementedError("Implement CharLevelRNN.init_hidden")
+        
+        # Return a tensor of zeros for the initial hidden state
+        return torch.zeros(
+            self.num_layers, 
+            batch_size, 
+            self.hidden_dim, 
+            device=device
+        )
 
     def generate(
         self,
@@ -91,8 +132,66 @@ class CharLevelRNN(nn.Module):
             - All values are valid vocab indices (0 <= idx < vocab_size)
         """
         # TODO: Implement autoregressive character generation
-        raise NotImplementedError("Implement CharLevelRNN.generate")
+        # raise NotImplementedError("Implement CharLevelRNN.generate")
+        
+        # Set the model to evaluation mode
+        self.eval()
 
+        # Store generated character indices
+        generated_chars = []
+
+        # Disable gradient computation during inference
+        with torch.no_grad():
+
+            # Initialize the hidden state
+            hidden = self.init_hidden(
+                batch_size=1,
+                device=device,
+            )
+
+            # Move the seed sequence to the specified device
+            seed_chars = seed_chars.to(device)
+
+            # ----------------------------------------------------------
+            # Warm up the GRU by passing the entire seed sequence.
+            # This updates the hidden state before generation starts.
+            # ----------------------------------------------------------
+            _, hidden = self.forward(seed_chars, hidden)
+
+            # Start generation from the last character of the seed
+            current_input = seed_chars[:, -1:]
+
+            # ----------------------------------------------------------
+            # Generate one character at a time.
+            # ----------------------------------------------------------
+            for _ in range(max_length):
+
+                # Forward pass using the previous character
+                logits, hidden = self.forward(current_input, hidden)
+
+                # Get logits corresponding to the last time step
+                logits = logits[:, -1, :]
+
+                # Apply temperature scaling
+                logits = logits / temperature
+
+                # Convert logits to probabilities
+                probabilities = torch.softmax(logits, dim=-1)
+
+                # Sample the next character from the probability distribution
+                next_char = torch.multinomial(
+                    probabilities,
+                    num_samples=1,
+                )
+
+                # Save generated character index
+                generated_chars.append(next_char.item())
+
+                # Feed the predicted character back into the model
+                current_input = next_char
+
+        # Return the generated character indices
+        return generated_chars
 
 class WordLevelLSTM(nn.Module):
     """
