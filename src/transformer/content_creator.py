@@ -120,7 +120,20 @@ class T5ContentGenerator:
     def __init__(self, model_name: str = "t5-small", device: str = "cpu"):
         # TODO: Load T5Tokenizer and T5ForConditionalGeneration
         # TODO: Move model to device and set to eval mode
-        raise NotImplementedError("Implement T5ContentGenerator.__init__")
+        # raise NotImplementedError("Implement T5ContentGenerator.__init__")
+        
+        # Store device
+        self.device = torch.device(device)
+        
+        # Load tokenizer and model
+        self.tokenizer = T5Tokenizer.from_pretrained(model_name)
+        self.model = T5ForConditionalGeneration.from_pretrained(model_name)
+        
+        # Move model to device
+        self.model.to(self.device)
+        
+        #set model to evaluation mode
+        self.model.eval()
 
     def generate(
         self,
