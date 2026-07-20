@@ -94,8 +94,9 @@ class BERTClassifier(nn.Module):
     def get_tokenizer(model_name: str = "bert-base-uncased") -> BertTokenizer:
         """Return a BertTokenizer for the given model."""
         # TODO: Load and return the tokenizer
-        raise NotImplementedError("Implement BERTClassifier.get_tokenizer")
-
+        # raise NotImplementedError("Implement BERTClassifier.get_tokenizer")
+        
+        return BertTokenizer.from_pretrained(model_name)
 
 class T5ContentGenerator:
     """
