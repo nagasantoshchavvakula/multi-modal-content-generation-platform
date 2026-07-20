@@ -57,7 +57,7 @@ class BERTClassifier(nn.Module):
         # Freeze BERT parameters if required
         if freeze_bert:
             for param in self.bert.parameters():
-                param.requires_grid = False
+                param.requires_grad = False
         
         # Dropout layer
         self.dropout = nn.Dropout(dropout)
@@ -71,7 +71,24 @@ class BERTClassifier(nn.Module):
         attention_mask: torch.Tensor,
     ) -> torch.Tensor:
         # TODO: Pass through BERT, extract [CLS] token, apply dropout, classify
-        raise NotImplementedError("Implement BERTClassifier.forward")
+        # raise NotImplementedError("Implement BERTClassifier.forward")
+        
+        # Pass inputs through BERT
+        outputs = self.bert(
+            input_ids=input_ids,
+            attention_mask=attention_mask
+        )
+        
+        # Extract the [CLS] token representation
+        cls_output = outputs.last_hidden_state[:, 0, :]
+        
+        # Apply dropout
+        cls_output = self.dropout(cls_output) 
+        
+        # Compute classification logits
+        logits = self.classifier(cls_output)
+        
+        return logits
 
     @staticmethod
     def get_tokenizer(model_name: str = "bert-base-uncased") -> BertTokenizer:
