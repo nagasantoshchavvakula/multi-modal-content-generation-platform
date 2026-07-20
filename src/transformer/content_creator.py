@@ -49,8 +49,22 @@ class BERTClassifier(nn.Module):
         super().__init__()
         # TODO: Load BertModel, optionally freeze its parameters
         # TODO: Define dropout and classifier linear layer
-        raise NotImplementedError("Implement BERTClassifier.__init__")
-
+        # raise NotImplementedError("Implement BERTClassifier.__init__")
+        
+        # Load pretrained BERT model
+        self.bert = BertModel.from_pretrained(model_name)
+        
+        # Freeze BERT parameters if required
+        if freeze_bert:
+            for param in self.bert.parameters():
+                param.requires_grid = False
+        
+        # Dropout layer
+        self.dropout = nn.Dropout(dropout)
+        
+        # Classification layer (BERT hidden size = 768)
+        self.classifier = nn.Linear(self.bert.config.hidden_size, num_classes)
+        
     def forward(
         self,
         input_ids: torch.Tensor,
