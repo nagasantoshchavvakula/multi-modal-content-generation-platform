@@ -149,7 +149,25 @@ class T5ContentGenerator:
             - Returns a non-empty string
         """
         # TODO: Tokenize prompt, call model.generate(), decode output
-        raise NotImplementedError("Implement T5ContentGenerator.generate")
+        # raise NotImplementedError("Implement T5ContentGenerator.generate")
+            # Tokenize the input prompt
+        inputs = self.tokenizer(
+            prompt,
+            return_tensors="pt",
+            truncation=True
+        ).to(self.device)
+
+        # Generate output tokens
+        with torch.no_grad():
+            outputs = self.model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                num_beams=num_beams,
+                early_stopping=early_stopping,
+            )
+
+        # Decode and return generated text
+        return self.tokenizer.decode(outputs[0], skip_special_tokens=True)
 
     def batch_generate(
         self,
