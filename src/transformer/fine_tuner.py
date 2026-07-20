@@ -60,7 +60,12 @@ class ProductDescriptionDataset(Dataset):
 
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
         # TODO: Return dict with input_ids, attention_mask, labels for index idx
-        raise NotImplementedError("Implement ProductDescriptionDataset.__getitem__")
+        # raise NotImplementedError("Implement ProductDescriptionDataset.__getitem__")
+        return {
+            "input_ids": self.encodings["input_ids"][idx],
+            "attention_mask": self.encodings["attention_mask"][idx],
+            "labels": self.encodings["input_ids"][idx].clone(),
+        }
 
 
 class GPT2FineTuner:
