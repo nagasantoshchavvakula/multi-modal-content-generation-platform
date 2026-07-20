@@ -223,4 +223,16 @@ class T5ContentGenerator:
             - Internally constructs a prompt that contains the examples
         """
         # TODO: Build the few-shot prompt, call self.generate()
-        raise NotImplementedError("Implement T5ContentGenerator.few_shot_generate")
+        # raise NotImplementedError("Implement T5ContentGenerator.few_shot_generate")
+            # Build the few-shot prompt
+        prompt = ""
+        for example_input, example_output in examples:
+            prompt += f"input: {example_input} output: {example_output} "
+
+        prompt += f"input: {query} output:"
+
+        # Generate and return the result
+        return self.generate(
+            prompt=prompt,
+            max_new_tokens=max_new_tokens,
+        )
