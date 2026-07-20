@@ -38,7 +38,20 @@ class ProductDescriptionDataset(Dataset):
 
     def __init__(self, texts: List[str], tokenizer: GPT2Tokenizer, max_length: int = 128):
         # TODO: Store arguments, tokenize all texts, store encodings
-        raise NotImplementedError("Implement ProductDescriptionDataset.__init__")
+        # raise NotImplementedError("Implement ProductDescriptionDataset.__init__")
+            # Store arguments
+        self.texts = texts
+        self.tokenizer = tokenizer
+        self.max_length = max_length
+
+        # Tokenize all texts
+        self.encodings = self.tokenizer(
+            texts,
+            truncation=True,
+            padding="max_length",
+            max_length=max_length,
+            return_tensors="pt",
+        )
 
     def __len__(self) -> int:
         # TODO: Return number of samples
