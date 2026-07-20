@@ -182,7 +182,25 @@ class T5ContentGenerator:
             - Returns a list of strings with the same length as `prompts`
         """
         # TODO: Batch tokenize, generate, decode all outputs
-        raise NotImplementedError("Implement T5ContentGenerator.batch_generate")
+        # raise NotImplementedError("Implement T5ContentGenerator.batch_generate")
+            # Batch tokenize the prompts
+        inputs = self.tokenizer(
+            prompts,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+        ).to(self.device)
+
+        # Generate outputs
+        with torch.no_grad():
+            outputs = self.model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                num_beams=num_beams,
+            )
+
+        # Decode all generated sequences
+        return self.tokenizer.batch_decode(outputs, skip_special_tokens=True)
 
     def few_shot_generate(
         self,
