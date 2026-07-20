@@ -55,7 +55,8 @@ class ProductDescriptionDataset(Dataset):
 
     def __len__(self) -> int:
         # TODO: Return number of samples
-        raise NotImplementedError("Implement ProductDescriptionDataset.__len__")
+        # raise NotImplementedError("Implement ProductDescriptionDataset.__len__")
+        return len(self.texts)
 
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
         # TODO: Return dict with input_ids, attention_mask, labels for index idx
