@@ -94,7 +94,27 @@ class GPT2FineTuner:
         # TODO: Add padding token: tokenizer.pad_token = tokenizer.eos_token
         # TODO: Move model to device
         # TODO: Set up AdamW optimizer
-        raise NotImplementedError("Implement GPT2FineTuner.__init__")
+        # raise NotImplementedError("Implement GPT2FineTuner.__init__")
+        from torch.optim import AdamW
+        # Store device
+        self.device = device
+
+        # Load tokenizer and model
+        self.tokenizer = GPT2Tokenizer.from_pretrained(model_name)
+        self.model = GPT2LMHeadModel.from_pretrained(model_name)
+
+        # Add padding token
+        self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.model.config.pad_token_id = self.tokenizer.pad_token_id
+
+        # Move model to device
+        self.model.to(self.device)
+
+        # Set up optimizer
+        self.optimizer = AdamW(
+            self.model.parameters(),
+            lr=learning_rate,
+        )
 
     def fine_tune(
         self,
