@@ -135,7 +135,54 @@ class GPT2FineTuner:
             - All loss values are finite floats
         """
         # TODO: Create DataLoader, run training loop, return epoch losses
-        raise NotImplementedError("Implement GPT2FineTuner.fine_tune")
+        # raise NotImplementedError("Implement GPT2FineTuner.fine_tune")
+        
+        # Create a DataLoader to iterate over the dataset in shuffled batches
+        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+
+        # Set the model to training mode
+        self.model.train()
+
+        # Store the average loss for each epoch
+        epoch_losses = []
+
+        # Train for the specified number of epochs
+        for _ in range(epochs):
+            total_loss = 0.0
+
+            # Process each batch
+            for batch in dataloader:
+                # Move inputs to the selected device
+                input_ids = batch["input_ids"].to(self.device)
+                attention_mask = batch["attention_mask"].to(self.device)
+
+                # Forward pass with labels for causal language modeling
+                outputs = self.model(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    labels=input_ids,
+                )
+
+                # Compute training loss
+                loss = outputs.loss
+
+                # Clear previous gradients
+                self.optimizer.zero_grad()
+
+                # Backpropagation
+                loss.backward()
+
+                # Update model parameters
+                self.optimizer.step()
+
+                # Accumulate batch loss
+                total_loss += loss.item()
+
+            # Store the average loss for this epoch
+            epoch_losses.append(total_loss / len(dataloader))
+
+        # Return the loss history
+        return epoch_losses
 
     def generate(
         self,
