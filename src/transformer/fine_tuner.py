@@ -230,9 +230,27 @@ class GPT2FineTuner:
     def save(self, path: str) -> None:
         """Save model and tokenizer to `path`."""
         # TODO: model.save_pretrained(path), tokenizer.save_pretrained(path)
-        raise NotImplementedError("Implement GPT2FineTuner.save")
+        # raise NotImplementedError("Implement GPT2FineTuner.save")
+        # Save the fine-tuned model
+        self.model.save_pretrained(path)
+
+        # Save the tokenizer
+        self.tokenizer.save_pretrained(path)
 
     def load(self, path: str) -> None:
         """Load model and tokenizer from `path`."""
         # TODO: Load model and tokenizer from path
-        raise NotImplementedError("Implement GPT2FineTuner.load")
+        # raise NotImplementedError("Implement GPT2FineTuner.load")
+        
+        # Load the tokenizer
+        self.tokenizer = GPT2Tokenizer.from_pretrained(path)
+
+        # Load the fine-tuned model
+        self.model = GPT2LMHeadModel.from_pretrained(path)
+
+        # Move the model to the selected device
+        self.model.to(self.device)
+
+        # Ensure the padding token is set
+        self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.model.config.pad_token_id = self.tokenizer.pad_token_id
