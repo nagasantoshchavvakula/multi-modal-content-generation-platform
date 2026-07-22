@@ -49,22 +49,54 @@ class BERTClassifier(nn.Module):
         super().__init__()
         # TODO: Load BertModel, optionally freeze its parameters
         # TODO: Define dropout and classifier linear layer
-        raise NotImplementedError("Implement BERTClassifier.__init__")
-
+        # raise NotImplementedError("Implement BERTClassifier.__init__")
+        
+        # Load pretrained BERT model
+        self.bert = BertModel.from_pretrained(model_name)
+        
+        # Freeze BERT parameters if required
+        if freeze_bert:
+            for param in self.bert.parameters():
+                param.requires_grad = False
+        
+        # Dropout layer
+        self.dropout = nn.Dropout(dropout)
+        
+        # Classification layer (BERT hidden size = 768)
+        self.classifier = nn.Linear(self.bert.config.hidden_size, num_classes)
+        
     def forward(
         self,
         input_ids: torch.Tensor,
         attention_mask: torch.Tensor,
     ) -> torch.Tensor:
         # TODO: Pass through BERT, extract [CLS] token, apply dropout, classify
-        raise NotImplementedError("Implement BERTClassifier.forward")
+        # raise NotImplementedError("Implement BERTClassifier.forward")
+        
+        # Pass inputs through BERT
+        outputs = self.bert(
+            input_ids=input_ids,
+            attention_mask=attention_mask
+        )
+        
+        # Extract the [CLS] token representation
+        cls_output = outputs.last_hidden_state[:, 0, :]
+        
+        # Apply dropout
+        cls_output = self.dropout(cls_output) 
+        
+        # Compute classification logits
+        logits = self.classifier(cls_output)
+        
+        return logits
 
     @staticmethod
     def get_tokenizer(model_name: str = "bert-base-uncased") -> BertTokenizer:
         """Return a BertTokenizer for the given model."""
         # TODO: Load and return the tokenizer
-        raise NotImplementedError("Implement BERTClassifier.get_tokenizer")
-
+        # raise NotImplementedError("Implement BERTClassifier.get_tokenizer")
+        
+        return BertTokenizer.from_pretrained(model_name)
 
 class T5ContentGenerator:
     """
@@ -88,7 +120,20 @@ class T5ContentGenerator:
     def __init__(self, model_name: str = "t5-small", device: str = "cpu"):
         # TODO: Load T5Tokenizer and T5ForConditionalGeneration
         # TODO: Move model to device and set to eval mode
-        raise NotImplementedError("Implement T5ContentGenerator.__init__")
+        # raise NotImplementedError("Implement T5ContentGenerator.__init__")
+        
+        # Store device
+        self.device = torch.device(device)
+        
+        # Load tokenizer and model
+        self.tokenizer = T5Tokenizer.from_pretrained(model_name)
+        self.model = T5ForConditionalGeneration.from_pretrained(model_name)
+        
+        # Move model to device
+        self.model.to(self.device)
+        
+        #set model to evaluation mode
+        self.model.eval()
 
     def generate(
         self,
@@ -104,7 +149,25 @@ class T5ContentGenerator:
             - Returns a non-empty string
         """
         # TODO: Tokenize prompt, call model.generate(), decode output
-        raise NotImplementedError("Implement T5ContentGenerator.generate")
+        # raise NotImplementedError("Implement T5ContentGenerator.generate")
+            # Tokenize the input prompt
+        inputs = self.tokenizer(
+            prompt,
+            return_tensors="pt",
+            truncation=True
+        ).to(self.device)
+
+        # Generate output tokens
+        with torch.no_grad():
+            outputs = self.model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                num_beams=num_beams,
+                early_stopping=early_stopping,
+            )
+
+        # Decode and return generated text
+        return self.tokenizer.decode(outputs[0], skip_special_tokens=True)
 
     def batch_generate(
         self,
@@ -119,7 +182,25 @@ class T5ContentGenerator:
             - Returns a list of strings with the same length as `prompts`
         """
         # TODO: Batch tokenize, generate, decode all outputs
-        raise NotImplementedError("Implement T5ContentGenerator.batch_generate")
+        # raise NotImplementedError("Implement T5ContentGenerator.batch_generate")
+            # Batch tokenize the prompts
+        inputs = self.tokenizer(
+            prompts,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+        ).to(self.device)
+
+        # Generate outputs
+        with torch.no_grad():
+            outputs = self.model.generate(
+                **inputs,
+                max_new_tokens=max_new_tokens,
+                num_beams=num_beams,
+            )
+
+        # Decode all generated sequences
+        return self.tokenizer.batch_decode(outputs, skip_special_tokens=True)
 
     def few_shot_generate(
         self,
@@ -142,4 +223,16 @@ class T5ContentGenerator:
             - Internally constructs a prompt that contains the examples
         """
         # TODO: Build the few-shot prompt, call self.generate()
-        raise NotImplementedError("Implement T5ContentGenerator.few_shot_generate")
+        # raise NotImplementedError("Implement T5ContentGenerator.few_shot_generate")
+            # Build the few-shot prompt
+        prompt = ""
+        for example_input, example_output in examples:
+            prompt += f"input: {example_input} output: {example_output} "
+
+        prompt += f"input: {query} output:"
+
+        # Generate and return the result
+        return self.generate(
+            prompt=prompt,
+            max_new_tokens=max_new_tokens,
+        )

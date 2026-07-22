@@ -38,15 +38,34 @@ class ProductDescriptionDataset(Dataset):
 
     def __init__(self, texts: List[str], tokenizer: GPT2Tokenizer, max_length: int = 128):
         # TODO: Store arguments, tokenize all texts, store encodings
-        raise NotImplementedError("Implement ProductDescriptionDataset.__init__")
+        # raise NotImplementedError("Implement ProductDescriptionDataset.__init__")
+            # Store arguments
+        self.texts = texts
+        self.tokenizer = tokenizer
+        self.max_length = max_length
+
+        # Tokenize all texts
+        self.encodings = self.tokenizer(
+            texts,
+            truncation=True,
+            padding="max_length",
+            max_length=max_length,
+            return_tensors="pt",
+        )
 
     def __len__(self) -> int:
         # TODO: Return number of samples
-        raise NotImplementedError("Implement ProductDescriptionDataset.__len__")
+        # raise NotImplementedError("Implement ProductDescriptionDataset.__len__")
+        return len(self.texts)
 
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
         # TODO: Return dict with input_ids, attention_mask, labels for index idx
-        raise NotImplementedError("Implement ProductDescriptionDataset.__getitem__")
+        # raise NotImplementedError("Implement ProductDescriptionDataset.__getitem__")
+        return {
+            "input_ids": self.encodings["input_ids"][idx],
+            "attention_mask": self.encodings["attention_mask"][idx],
+            "labels": self.encodings["input_ids"][idx].clone(),
+        }
 
 
 class GPT2FineTuner:
@@ -75,7 +94,27 @@ class GPT2FineTuner:
         # TODO: Add padding token: tokenizer.pad_token = tokenizer.eos_token
         # TODO: Move model to device
         # TODO: Set up AdamW optimizer
-        raise NotImplementedError("Implement GPT2FineTuner.__init__")
+        # raise NotImplementedError("Implement GPT2FineTuner.__init__")
+        from torch.optim import AdamW
+        # Store device
+        self.device = device
+
+        # Load tokenizer and model
+        self.tokenizer = GPT2Tokenizer.from_pretrained(model_name)
+        self.model = GPT2LMHeadModel.from_pretrained(model_name)
+
+        # Add padding token
+        self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.model.config.pad_token_id = self.tokenizer.pad_token_id
+
+        # Move model to device
+        self.model.to(self.device)
+
+        # Set up optimizer
+        self.optimizer = AdamW(
+            self.model.parameters(),
+            lr=learning_rate,
+        )
 
     def fine_tune(
         self,
@@ -96,7 +135,54 @@ class GPT2FineTuner:
             - All loss values are finite floats
         """
         # TODO: Create DataLoader, run training loop, return epoch losses
-        raise NotImplementedError("Implement GPT2FineTuner.fine_tune")
+        # raise NotImplementedError("Implement GPT2FineTuner.fine_tune")
+        
+        # Create a DataLoader to iterate over the dataset in shuffled batches
+        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+
+        # Set the model to training mode
+        self.model.train()
+
+        # Store the average loss for each epoch
+        epoch_losses = []
+
+        # Train for the specified number of epochs
+        for _ in range(epochs):
+            total_loss = 0.0
+
+            # Process each batch
+            for batch in dataloader:
+                # Move inputs to the selected device
+                input_ids = batch["input_ids"].to(self.device)
+                attention_mask = batch["attention_mask"].to(self.device)
+
+                # Forward pass with labels for causal language modeling
+                outputs = self.model(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    labels=input_ids,
+                )
+
+                # Compute training loss
+                loss = outputs.loss
+
+                # Clear previous gradients
+                self.optimizer.zero_grad()
+
+                # Backpropagation
+                loss.backward()
+
+                # Update model parameters
+                self.optimizer.step()
+
+                # Accumulate batch loss
+                total_loss += loss.item()
+
+            # Store the average loss for this epoch
+            epoch_losses.append(total_loss / len(dataloader))
+
+        # Return the loss history
+        return epoch_losses
 
     def generate(
         self,
@@ -118,14 +204,53 @@ class GPT2FineTuner:
             - Output is different from prompt
         """
         # TODO: Tokenize, generate, decode, return generated portion only
-        raise NotImplementedError("Implement GPT2FineTuner.generate")
+        # raise NotImplementedError("Implement GPT2FineTuner.generate")
+        
+        # Tokenize the input prompt and move it to the selected device
+        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
+
+        # Generate new tokens
+        outputs = self.model.generate(
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"],
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            do_sample=do_sample,
+            pad_token_id=self.tokenizer.pad_token_id,
+        )
+
+        # Decode only the newly generated tokens (excluding the prompt)
+        generated_text = self.tokenizer.decode(
+            outputs[0][inputs["input_ids"].shape[1]:],
+            skip_special_tokens=True,
+        )
+
+        return generated_text
 
     def save(self, path: str) -> None:
         """Save model and tokenizer to `path`."""
         # TODO: model.save_pretrained(path), tokenizer.save_pretrained(path)
-        raise NotImplementedError("Implement GPT2FineTuner.save")
+        # raise NotImplementedError("Implement GPT2FineTuner.save")
+        # Save the fine-tuned model
+        self.model.save_pretrained(path)
+
+        # Save the tokenizer
+        self.tokenizer.save_pretrained(path)
 
     def load(self, path: str) -> None:
         """Load model and tokenizer from `path`."""
         # TODO: Load model and tokenizer from path
-        raise NotImplementedError("Implement GPT2FineTuner.load")
+        # raise NotImplementedError("Implement GPT2FineTuner.load")
+        
+        # Load the tokenizer
+        self.tokenizer = GPT2Tokenizer.from_pretrained(path)
+
+        # Load the fine-tuned model
+        self.model = GPT2LMHeadModel.from_pretrained(path)
+
+        # Move the model to the selected device
+        self.model.to(self.device)
+
+        # Ensure the padding token is set
+        self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.model.config.pad_token_id = self.tokenizer.pad_token_id
