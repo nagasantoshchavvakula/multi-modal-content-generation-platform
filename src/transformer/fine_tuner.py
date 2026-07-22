@@ -204,7 +204,28 @@ class GPT2FineTuner:
             - Output is different from prompt
         """
         # TODO: Tokenize, generate, decode, return generated portion only
-        raise NotImplementedError("Implement GPT2FineTuner.generate")
+        # raise NotImplementedError("Implement GPT2FineTuner.generate")
+        
+        # Tokenize the input prompt and move it to the selected device
+        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
+
+        # Generate new tokens
+        outputs = self.model.generate(
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"],
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            do_sample=do_sample,
+            pad_token_id=self.tokenizer.pad_token_id,
+        )
+
+        # Decode only the newly generated tokens (excluding the prompt)
+        generated_text = self.tokenizer.decode(
+            outputs[0][inputs["input_ids"].shape[1]:],
+            skip_special_tokens=True,
+        )
+
+        return generated_text
 
     def save(self, path: str) -> None:
         """Save model and tokenizer to `path`."""
