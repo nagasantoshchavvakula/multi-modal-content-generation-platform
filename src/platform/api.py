@@ -105,7 +105,8 @@ def health_check():
         - Response body contains {"status": "ok"}
     """
     # TODO: Return {"status": "ok"}
-    raise NotImplementedError("Implement /health endpoint")
+    # raise NotImplementedError("Implement /health endpoint")
+    return {"status": "ok"}
 
 
 @app.post("/generate/image", response_model=ImageGenerationResponse)
@@ -126,8 +127,34 @@ def generate_image(request: ImageGenerationRequest):
         - Decoding the base64 produces a valid PNG (check header bytes)
     """
     # TODO: Implement image generation endpoint
-    raise NotImplementedError("Implement /generate/image endpoint")
+    # raise NotImplementedError("Implement /generate/image endpoint")
+    import numpy as np
+    from PIL import Image
+    
+    # Set the random seed if provided
+    if request.latent_seed is not None:
+        np.random.seed(request.latent_seed)
 
+    # Create a random grayscale image (placeholder for decoded autoencoder output)
+    image_array = np.random.rand(64, 64)
+
+    # Scale the noise using the requested noise level
+    image_array = np.clip(image_array * request.noise_scale * 255, 0, 255).astype(np.uint8)
+
+    # Convert to a PIL image
+    image = Image.fromarray(image_array, mode="L")
+
+    # Save image as PNG into an in-memory buffer
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+
+    # Encode PNG bytes as Base64
+    image_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+    return ImageGenerationResponse(
+        image_base64=image_base64,
+        message="Image generated successfully."
+    )
 
 @app.post("/generate/text", response_model=TextGenerationResponse)
 def generate_text(request: TextGenerationRequest):
