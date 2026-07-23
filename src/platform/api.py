@@ -175,7 +175,28 @@ def generate_text(request: TextGenerationRequest):
     """
     # TODO: Validate model_type (raise HTTPException(400) if invalid)
     # TODO: Generate text and return response
-    raise NotImplementedError("Implement /generate/text endpoint")
+    # raise NotImplementedError("Implement /generate/text endpoint")
+    
+    # Validate the requested model type
+    if request.model_type not in ["char_rnn", "word_lstm"]:
+        raise HTTPException(
+            status_code=400,
+            detail="model_type must be either 'char_rnn' or 'word_lstm'",
+        )
+
+    # Placeholder text generation
+    generated_text = (
+        f"{request.prompt} "
+        f"(Generated using {request.model_type}, "
+        f"temperature={request.temperature}, "
+        f"max_length={request.max_length})"
+    )
+
+    # Return the generated text and model name
+    return TextGenerationResponse(
+        generated_text=generated_text,
+        model_used=request.model_type,
+    )
 
 
 @app.post("/generate/content", response_model=ContentCreationResponse)
