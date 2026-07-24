@@ -219,4 +219,36 @@ def generate_content(request: ContentCreationRequest):
     valid_tasks = {"generate", "summarize", "classify", "few_shot"}
     # TODO: Validate task (raise HTTPException(400) if invalid)
     # TODO: Route to the correct model and return response
-    raise NotImplementedError("Implement /generate/content endpoint")
+    # raise NotImplementedError("Implement /generate/content endpoint")
+    
+    # Validate the requested task
+    if request.task not in valid_tasks:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported task. Choose one of: {', '.join(valid_tasks)}",
+        )
+
+    # Route to the appropriate model (placeholder implementations)
+    if request.task == "generate":
+        output = f"Generated content for: {request.prompt}"
+
+    elif request.task == "summarize":
+        output = f"Summary: {request.prompt[:100]}"
+
+    elif request.task == "classify":
+        output = "Positive"
+
+    elif request.task == "few_shot":
+        if request.examples:
+            output = (
+                f"Few-shot generated content using "
+                f"{len(request.examples)} example(s): {request.prompt}"
+            )
+        else:
+            output = f"Few-shot generated content: {request.prompt}"
+
+    # Return the generated output
+    return ContentCreationResponse(
+        output=output,
+        task=request.task,
+    )
