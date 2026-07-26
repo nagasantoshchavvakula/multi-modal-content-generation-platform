@@ -76,7 +76,40 @@ def show_cnn_generator():
     # TODO: Add optional latent_seed number input
     # TODO: Add "Generate Image" button
     # TODO: On button click, call the /generate/image API and display the image
-    raise NotImplementedError("Implement show_cnn_generator()")
+    # raise NotImplementedError("Implement show_cnn_generator()")
+    # Noise scale slider
+    noise_scale = st.slider(
+        "Noise Scale",
+        min_value=0.0,
+        max_value=1.0,
+        value=0.1,
+        step=0.01,
+    )
+
+    # Optional latent seed
+    latent_seed = st.number_input(
+        "Latent Seed (optional)",
+        value=0,
+        step=1,
+    )
+
+    # Generate button
+    if st.button("Generate Image"):
+
+        payload = {
+            "noise_scale": noise_scale,
+            "latent_seed": int(latent_seed),
+        }
+
+        result = call_api("/generate/image", payload)
+
+        if result:
+
+            image_bytes = base64.b64decode(result["image_base64"])
+
+            image = Image.open(io.BytesIO(image_bytes))
+
+            st.image(image, caption=result["message"])
 
 
 def show_rnn_generator():
