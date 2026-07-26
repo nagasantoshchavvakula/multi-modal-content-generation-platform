@@ -133,7 +133,54 @@ def show_rnn_generator():
     # TODO: Add max_length and temperature sliders
     # TODO: Add model_type selectbox
     # TODO: Add "Generate Text" button and display result
-    raise NotImplementedError("Implement show_rnn_generator()")
+    # raise NotImplementedError("Implement show_rnn_generator()")
+    # Prompt
+    prompt = st.text_area(
+        "Seed Prompt",
+        value="This wireless headphone",
+    )
+
+    # Max length
+    max_length = st.slider(
+        "Max Length",
+        min_value=10,
+        max_value=500,
+        value=100,
+    )
+
+    # Temperature
+    temperature = st.slider(
+        "Temperature",
+        min_value=0.1,
+        max_value=2.0,
+        value=1.0,
+        step=0.1,
+    )
+
+    # Model selection
+    model_type = st.selectbox(
+        "Model",
+        ["char_rnn", "word_lstm"],
+    )
+
+    # Generate button
+    if st.button("Generate Text"):
+
+        payload = {
+            "prompt": prompt,
+            "max_length": max_length,
+            "temperature": temperature,
+            "model_type": model_type,
+        }
+
+        result = call_api("/generate/text", payload)
+
+        if result:
+            st.text_area(
+                "Generated Text",
+                result["generated_text"],
+                height=200,
+            )
 
 
 def show_transformer_generator():
