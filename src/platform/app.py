@@ -207,7 +207,65 @@ def show_transformer_generator():
     # TODO: Add max_tokens slider
     # TODO: Add few-shot examples input (shown only when task == "few_shot")
     # TODO: Add "Generate Content" button and display result
-    raise NotImplementedError("Implement show_transformer_generator()")
+    # raise NotImplementedError("Implement show_transformer_generator()")
+    # Prompt
+    prompt = st.text_area(
+        "Prompt",
+        value="Generate a product description for wireless earbuds.",
+    )
+
+    # Task selection
+    task = st.selectbox(
+        "Task",
+        ["generate", "summarize", "classify", "few_shot"],
+    )
+
+    # Max tokens
+    max_tokens = st.slider(
+        "Max Tokens",
+        min_value=10,
+        max_value=500,
+        value=100,
+    )
+
+    examples = None
+
+    # Few-shot examples
+    if task == "few_shot":
+
+        st.subheader("Few-shot Examples")
+
+        example_input = st.text_area(
+            "Example Input",
+            key="example_input",
+        )
+
+        example_output = st.text_area(
+            "Example Output",
+            key="example_output",
+        )
+
+        if example_input and example_output:
+            examples = [[example_input, example_output]]
+
+    # Generate button
+    if st.button("Generate Content"):
+
+        payload = {
+            "prompt": prompt,
+            "task": task,
+            "max_tokens": max_tokens,
+            "examples": examples,
+        }
+
+        result = call_api("/generate/content", payload)
+
+        if result:
+            st.text_area(
+                "Output",
+                result["output"],
+                height=200,
+            )
 
 
 # ---------------------------------------------------------------------------
