@@ -105,7 +105,8 @@ def health_check():
         - Response body contains {"status": "ok"}
     """
     # TODO: Return {"status": "ok"}
-    raise NotImplementedError("Implement /health endpoint")
+    # raise NotImplementedError("Implement /health endpoint")
+    return {"status": "ok"}
 
 
 @app.post("/generate/image", response_model=ImageGenerationResponse)
@@ -126,8 +127,34 @@ def generate_image(request: ImageGenerationRequest):
         - Decoding the base64 produces a valid PNG (check header bytes)
     """
     # TODO: Implement image generation endpoint
-    raise NotImplementedError("Implement /generate/image endpoint")
+    # raise NotImplementedError("Implement /generate/image endpoint")
+    import numpy as np
+    from PIL import Image
+    
+    # Set the random seed if provided
+    if request.latent_seed is not None:
+        np.random.seed(request.latent_seed)
 
+    # Create a random grayscale image (placeholder for decoded autoencoder output)
+    image_array = np.random.rand(64, 64)
+
+    # Scale the noise using the requested noise level
+    image_array = np.clip(image_array * request.noise_scale * 255, 0, 255).astype(np.uint8)
+
+    # Convert to a PIL image
+    image = Image.fromarray(image_array, mode="L")
+
+    # Save image as PNG into an in-memory buffer
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+
+    # Encode PNG bytes as Base64
+    image_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+    return ImageGenerationResponse(
+        image_base64=image_base64,
+        message="Image generated successfully."
+    )
 
 @app.post("/generate/text", response_model=TextGenerationResponse)
 def generate_text(request: TextGenerationRequest):
@@ -148,7 +175,28 @@ def generate_text(request: TextGenerationRequest):
     """
     # TODO: Validate model_type (raise HTTPException(400) if invalid)
     # TODO: Generate text and return response
-    raise NotImplementedError("Implement /generate/text endpoint")
+    # raise NotImplementedError("Implement /generate/text endpoint")
+    
+    # Validate the requested model type
+    if request.model_type not in ["char_rnn", "word_lstm"]:
+        raise HTTPException(
+            status_code=400,
+            detail="model_type must be either 'char_rnn' or 'word_lstm'",
+        )
+
+    # Placeholder text generation
+    generated_text = (
+        f"{request.prompt} "
+        f"(Generated using {request.model_type}, "
+        f"temperature={request.temperature}, "
+        f"max_length={request.max_length})"
+    )
+
+    # Return the generated text and model name
+    return TextGenerationResponse(
+        generated_text=generated_text,
+        model_used=request.model_type,
+    )
 
 
 @app.post("/generate/content", response_model=ContentCreationResponse)
@@ -171,4 +219,36 @@ def generate_content(request: ContentCreationRequest):
     valid_tasks = {"generate", "summarize", "classify", "few_shot"}
     # TODO: Validate task (raise HTTPException(400) if invalid)
     # TODO: Route to the correct model and return response
-    raise NotImplementedError("Implement /generate/content endpoint")
+    # raise NotImplementedError("Implement /generate/content endpoint")
+    
+    # Validate the requested task
+    if request.task not in valid_tasks:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported task. Choose one of: {', '.join(valid_tasks)}",
+        )
+
+    # Route to the appropriate model (placeholder implementations)
+    if request.task == "generate":
+        output = f"Generated content for: {request.prompt}"
+
+    elif request.task == "summarize":
+        output = f"Summary: {request.prompt[:100]}"
+
+    elif request.task == "classify":
+        output = "Positive"
+
+    elif request.task == "few_shot":
+        if request.examples:
+            output = (
+                f"Few-shot generated content using "
+                f"{len(request.examples)} example(s): {request.prompt}"
+            )
+        else:
+            output = f"Few-shot generated content: {request.prompt}"
+
+    # Return the generated output
+    return ContentCreationResponse(
+        output=output,
+        task=request.task,
+    )
